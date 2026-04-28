@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Scan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: black;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #loading {
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #loading h1 {
+            font-size: clamp(24px, 5vw, 48px);
+            margin-bottom: 40px;
+        }
+
+        #bar-container {
+            width: 90%;
+            max-width: 600px;
+            border: 2px solid white;
+            height: 40px;
+        }
+
+        #bar {
+            width: 0%;
+            height: 100%;
+            background: lime;
+            transition: width 0.05s linear;
+        }
+
+        #prank {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #prank.active {
+            display: flex;
+        }
+
+        #prank h1 {
+            font-size: clamp(40px, 10vw, 100px);
+            margin: 20px 0;
+            animation: pulse 0.5s infinite;
+        }
+
+        #prank img {
+            width: 90%;
+            max-width: 600px;
+            height: auto;
+            max-height: 60vh;
+            object-fit: contain;
+        }
+
+        .flash {
+            animation: flash 0.2s infinite;
+        }
+
+        @keyframes flash {
+            0%, 100% { background: black; }
+            50% { background: red; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @media (max-width: 768px) {
+            #prank h1 {
+                font-size: 48px;
+            }
+            #loading h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="loading">
+    <h1>Scanning your device...</h1>
+    <div id="bar-container">
+        <div id="bar"></div>
+    </div>
+</div>
+
+<div id="prank">
+    <h1>AMANAKHUI 😈</h1>
+    <img src="ol.jpg" alt="Prank Image">
+</div>
+
+<audio id="alarm" src="mixkit-ambulance-siren-us-1642.wav" preload="auto"></audio>
+
+<script>
+let audioContext = null;
+let alarm = document.getElementById("alarm");
+
+// Create loud alarm clicking sound using Web Audio API as backup
+function createClickSound() {
+    try {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        const ctx = audioContext;
+        const now = ctx.currentTime;
+        
+        // Create multiple clicks for alarm effect
+        for (let i = 0; i < 3; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.frequency.setValueAtTime(2000, now + i * 0.1);
+            osc.frequency.exponentialRampToValueAtTime(300, now + i * 0.1 + 0.08);
+            osc.type = 'sine';
+            
+            gain.gain.setValueAtTime(1.0, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0, now + i * 0.1 + 0.08);
+            
+            osc.start(now + i * 0.1);
+            osc.stop(now + i * 0.1 + 0.08);
+        }
+    } catch(e) {
+        console.log("Audio error:", e);
+    }
+}
+
+function playAlarm() {
+    try {
+        alarm.volume = 1;
+        alarm.currentTime = 0;
+        alarm.play().catch(() => {
+            console.log("Ambulance sound blocked, playing fallback");
+            createClickSound();
+        });
+    } catch(e) {
+        createClickSound();
+    }
+}
+
+function startPrank() {
+    let width = 0;
+    let bar = document.getElementById("bar");
+    let loading = document.getElementById("loading");
+    let prank = document.getElementById("prank");
+
+    // Play alarm sound
+    playAlarm();
+
+    let interval = setInterval(() => {
+        width += 2;
+        bar.style.width = width + "%";
+
+        if (width >= 100) {
+            clearInterval(interval);
+
+            // Switch to prank screen
+            loading.style.display = "none";
+            prank.classList.add("active");
+
+            // Flashing effect
+            document.body.classList.add("flash");
+
+            // Play alarm sound again
+            setTimeout(() => playAlarm(), 300);
+
+            // Try fullscreen
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log("Fullscreen request failed:", err);
+                });
+            }
+
+            // Vibrate (mobile only)
+            if (navigator.vibrate) {
+                navigator.vibrate([500, 200, 500, 200, 1000]);
+            }
+        }
+    }, 50);
+}
+
+// Start on page load
+window.addEventListener('load', function() {
+    setTimeout(startPrank, 500);
+});
+</script>
+
+</body>
+</html>
